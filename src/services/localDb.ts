@@ -257,6 +257,9 @@ export async function ensureUserInitialized(
   let profile = profiles.find((p) => p.id === userId);
   const now = new Date().toISOString();
 
+  const cachedCurrency =
+    (localStorage.getItem(`pennywise_currency_${userId}`) as CurrencyCode | null) || null;
+
   if (!profile) {
     profile = {
       id: userId,
@@ -265,7 +268,7 @@ export async function ensureUserInitialized(
       avatarUrl: isLocalDemoUser
         ? seedMeta?.avatarUrl ?? '/src/assets/images/pennywise_user_avatar_1797293926336.jpg'
         : seedMeta?.avatarUrl ?? null,
-      currency: 'USD',
+      currency: cachedCurrency ?? 'USD',
       emailVerified: seedMeta?.emailVerified ?? true,
       provider: seedMeta?.provider ?? (isLocalDemoUser ? 'local' : 'email'),
       createdAt: now,
@@ -292,7 +295,7 @@ export async function ensureUserInitialized(
     const defaultSettings: UserSettings = {
       userId,
       theme: 'system',
-      currency: profile.currency,
+      currency: cachedCurrency ?? profile.currency,
       autoBackupEnabled: false,
       autoBackupFrequency: 'weekly',
       budgetAlertsEnabled: true,
@@ -678,5 +681,6 @@ export const localDb = {
     await deleteFromStore('settings', userId);
     await deleteFromStore('profiles', userId);
     localStorage.removeItem(`pennywise_seeded_${userId}`);
+    localStorage.removeItem(`pennywise_currency_${userId}`);
   },
 };

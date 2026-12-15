@@ -408,6 +408,8 @@ function PennyWiseWorkspace() {
             <ProfileScreen
               profile={profile}
               settings={settings}
+              transactions={transactions}
+              categories={categories}
               backupLogs={backupLogs}
               syncQueue={syncQueue}
               isOnline={isOnline}

@@ -7,6 +7,8 @@ import type {
   SyncOperation,
   SyncQueueItem,
   Transaction,
+  UserProfile,
+  UserSettings,
 } from '../types/finance';
 import { DEFAULT_LOCAL_USER_ID, isValidUuid, localDb, repairNonUuidIdsForUser } from './localDb';
 
@@ -308,6 +310,34 @@ async function syncSingleItemToSupabase(
       });
       if (error) throw error;
     }
+  } else if (item.entity === 'settings') {
+    const settings = item.payload as unknown as UserSettings;
+    const { error } = await supabase.from('user_settings').upsert(
+      {
+        user_id: userId,
+        theme: settings.theme || 'system',
+        currency: settings.currency || 'USD',
+        auto_backup_enabled: Boolean(settings.autoBackupEnabled),
+        auto_backup_frequency: settings.autoBackupFrequency || 'weekly',
+        budget_alerts_enabled: Boolean(settings.budgetAlertsEnabled),
+        last_auto_backup_at: settings.lastAutoBackupAt ?? null,
+      },
+      { onConflict: 'user_id' }
+    );
+    if (error) throw error;
+  } else if (item.entity === 'profile') {
+    const profile = item.payload as unknown as UserProfile;
+    const { error } = await supabase.from('profiles').upsert(
+      {
+        id: userId,
+        email: profile.email || '',
+        full_name: profile.fullName || 'PennyWise Member',
+        avatar_url: profile.avatarUrl ?? null,
+        currency: profile.currency || 'USD',
+      },
+      { onConflict: 'id' }
+    );
+    if (error) throw error;
   }
 }
 
@@ -468,25 +498,30 @@ export async function pullFromSupabase(userId: string): Promise<boolean> {
     budgets: Array.from(budMap.values()),
   });
 
-  if (profileRes.data) {
+  const hasPendingProfile = queue.some((q) => q.entity === 'profile' && q.entityId === userId);
+  const hasPendingSettings = queue.some((q) => q.entity === 'settings' && q.entityId === userId);
+
+  if (profileRes.data && !hasPendingProfile) {
     const existing = await localDb.getProfile(userId);
     if (existing) {
+      const nextCurrency = (profileRes.data.currency as CurrencyCode) || existing.currency;
       await localDb.saveProfile({
         ...existing,
         fullName: (profileRes.data.full_name as string) || existing.fullName,
         email: (profileRes.data.email as string) || existing.email,
-        currency: (profileRes.data.currency as CurrencyCode) || existing.currency,
+        currency: nextCurrency,
       });
     }
   }
 
-  if (settingsRes.data) {
+  if (settingsRes.data && !hasPendingSettings) {
     const existingSettings = await localDb.getSettings(userId);
     const pulledTheme = (settingsRes.data.theme as typeof existingSettings.theme) ?? existingSettings.theme;
+    const pulledCurrency = (settingsRes.data.currency as CurrencyCode) ?? existingSettings.currency;
     await localDb.saveSettings({
       ...existingSettings,
       theme: pulledTheme,
-      currency: (settingsRes.data.currency as CurrencyCode) ?? existingSettings.currency,
+      currency: pulledCurrency,
       autoBackupEnabled: Boolean(settingsRes.data.auto_backup_enabled),
       autoBackupFrequency:
         (settingsRes.data.auto_backup_frequency as typeof existingSettings.autoBackupFrequency) ??
@@ -494,6 +529,7 @@ export async function pullFromSupabase(userId: string): Promise<boolean> {
       budgetAlertsEnabled: Boolean(settingsRes.data.budget_alerts_enabled),
       lastAutoBackupAt: (settingsRes.data.last_auto_backup_at as string | null) ?? null,
     });
+    localStorage.setItem(`pennywise_currency_${userId}`, pulledCurrency);
     const { useAppStore } = await import('../stores/useAppStore');
     useAppStore.getState().setTheme(pulledTheme);
   }

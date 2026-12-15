@@ -11,14 +11,19 @@ import {
 import { useMemo, useState } from 'react';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { exportFinancialPdfReport, exportTransactionsCsv } from '../services/reportExport';
+import {
+  exportFinancialPdfReport,
+  exportTransactionsCsv,
+  formatMonthLabel,
+  getAvailableMonths,
+} from '../services/reportExport';
 import { useAppStore } from '../stores/useAppStore';
 import type { Category, CurrencyCode, Transaction } from '../types/finance';
 import { formatCurrency, formatDateTime, toMonthKey } from '../utils/format';
 
 type SortKey = 'newest' | 'oldest' | 'highest' | 'lowest';
 type TypeFilter = 'all' | 'income' | 'expense';
-type RangeFilter = 'all' | 'month' | '30d' | '90d';
+type RangeFilter = 'all' | 'month' | '30d' | '90d' | `month:${string}`;
 
 export function TransactionsScreen({
   transactions,
@@ -47,6 +52,7 @@ export function TransactionsScreen({
   const pushToast = useAppStore((s) => s.pushToast);
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const availableMonths = useMemo(() => getAvailableMonths(transactions), [transactions]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -59,6 +65,9 @@ export function TransactionsScreen({
 
       if (rangeFilter === 'month') {
         if (toMonthKey(new Date(tx.occurredAt)) !== currentMonth) return false;
+      } else if (rangeFilter.startsWith('month:')) {
+        const targetMonth = rangeFilter.slice('month:'.length);
+        if (toMonthKey(new Date(tx.occurredAt)) !== targetMonth) return false;
       } else if (rangeFilter === '30d') {
         if (now - new Date(tx.occurredAt).getTime() > 30 * 86_400_000) return false;
       } else if (rangeFilter === '90d') {
@@ -111,7 +120,14 @@ export function TransactionsScreen({
           <button
             type="button"
             onClick={() => {
-              exportTransactionsCsv({ transactions: filtered, categories });
+              const periodSlug = rangeFilter.startsWith('month:')
+                ? rangeFilter.slice('month:'.length)
+                : rangeFilter === 'month'
+                ? toMonthKey()
+                : rangeFilter === 'all'
+                ? 'full-ledger'
+                : rangeFilter;
+              exportTransactionsCsv({ transactions: filtered, categories, periodSlug });
               pushToast('success', `Exported ${filtered.length} transactions to CSV.`);
             }}
             className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0D1A30] text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
@@ -122,11 +138,26 @@ export function TransactionsScreen({
           <button
             type="button"
             onClick={() => {
+              const periodLabel = rangeFilter.startsWith('month:')
+                ? formatMonthLabel(rangeFilter.slice('month:'.length))
+                : rangeFilter === 'month'
+                ? formatMonthLabel(toMonthKey())
+                : rangeFilter === 'all'
+                ? 'Full Ledger'
+                : rangeFilter.toUpperCase();
+              const periodSlug = rangeFilter.startsWith('month:')
+                ? rangeFilter.slice('month:'.length)
+                : rangeFilter === 'month'
+                ? toMonthKey()
+                : rangeFilter === 'all'
+                ? 'full-ledger'
+                : rangeFilter;
               exportFinancialPdfReport({
                 transactions: filtered,
                 categories,
                 currency,
-                periodLabel: rangeFilter === 'all' ? 'All Records' : rangeFilter.toUpperCase(),
+                periodLabel,
+                periodSlug,
                 userName,
               });
               pushToast('success', 'PDF financial statement downloaded.');
@@ -182,10 +213,17 @@ export function TransactionsScreen({
               aria-label="Filter by date range"
               className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200"
             >
-              <option value="all">All Dates</option>
+              <option value="all">All Dates (Full Ledger)</option>
               <option value="month">This Month</option>
               <option value="30d">Last 30 Days</option>
               <option value="90d">Last 90 Days</option>
+              <optgroup label="Monthly Statements">
+                {availableMonths.map((mk) => (
+                  <option key={mk} value={`month:${mk}`}>
+                    {formatMonthLabel(mk)}
+                  </option>
+                ))}
+              </optgroup>
             </select>
 
             <div className="col-span-2 sm:col-span-1 relative">

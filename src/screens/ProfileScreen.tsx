@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   CloudUpload,
   Download,
+  FileSpreadsheet,
   HardDriveUpload,
   LogOut,
   Moon,
@@ -13,7 +14,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -28,25 +29,35 @@ import {
   validateBackupJson,
 } from '../services/backupService';
 import { DEFAULT_LOCAL_USER_ID, localDb } from '../services/localDb';
+import {
+  exportFinancialPdfReport,
+  exportTransactionsCsv,
+  formatMonthLabel,
+  getAvailableMonths,
+} from '../services/reportExport';
 import type { FlushSyncResult } from '../services/syncEngine';
 import { useAppStore } from '../stores/useAppStore';
 import type {
   BackupFrequency,
   BackupLog,
   BackupPayload,
+  Category,
   CurrencyCode,
   SyncQueueItem,
   ThemePreference,
+  Transaction,
   UserProfile,
   UserSettings,
 } from '../types/finance';
-import { formatBytes, formatDateTime } from '../utils/format';
+import { formatBytes, formatDateTime, toMonthKey } from '../utils/format';
 
 const CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'PHP'];
 
 export function ProfileScreen({
   profile,
   settings,
+  transactions,
+  categories,
   backupLogs,
   syncQueue,
   isOnline,
@@ -58,6 +69,8 @@ export function ProfileScreen({
 }: {
   profile: UserProfile | null;
   settings: UserSettings | null;
+  transactions: Transaction[];
+  categories: Category[];
   backupLogs: BackupLog[];
   syncQueue: SyncQueueItem[];
   isOnline: boolean;
@@ -75,11 +88,11 @@ export function ProfileScreen({
   const setAuthModalOpen = useAppStore((s) => s.setAuthModalOpen);
   const setUserSession = useAppStore((s) => s.setUserSession);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
-  const supabaseConnected = useAppStore((s) => s.supabaseConnected);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [fullNameInput, setFullNameInput] = useState(profile?.fullName ?? '');
   const [backupBusy, setBackupBusy] = useState(false);
+  const [exportPeriod, setExportPeriod] = useState<'all' | string>('all');
   const [restoreStaging, setRestoreStaging] = useState<{
     sourceLabel: string;
     payload: BackupPayload;
@@ -89,6 +102,22 @@ export function ProfileScreen({
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [avatarError, setAvatarError] = useState(false);
+
+  const activeCurrency = settings?.currency ?? profile?.currency ?? 'USD';
+
+  const availableMonths = useMemo(() => getAvailableMonths(transactions), [transactions]);
+
+  const exportTransactions = useMemo(() => {
+    const sorted = [...transactions].sort(
+      (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
+    );
+    if (exportPeriod === 'all') return sorted;
+    return sorted.filter((t) => toMonthKey(new Date(t.occurredAt)) === exportPeriod);
+  }, [transactions, exportPeriod]);
+
+  const exportPeriodLabel =
+    exportPeriod === 'all' ? 'Full Ledger (All Dates)' : formatMonthLabel(exportPeriod);
+  const exportPeriodSlug = exportPeriod === 'all' ? 'full-ledger' : exportPeriod;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -139,6 +168,27 @@ export function ProfileScreen({
     } finally {
       setBackupBusy(false);
     }
+  };
+
+  const handleExportCsvReport = () => {
+    exportTransactionsCsv({
+      transactions: exportTransactions,
+      categories,
+      periodSlug: exportPeriodSlug,
+    });
+    pushToast('success', `CSV exported (${exportPeriodLabel}).`);
+  };
+
+  const handleExportPdfReport = () => {
+    exportFinancialPdfReport({
+      transactions: exportTransactions,
+      categories,
+      currency: activeCurrency,
+      periodLabel: exportPeriodLabel,
+      periodSlug: exportPeriodSlug,
+      userName: profile?.fullName || 'PennyWise Member',
+    });
+    pushToast('success', `PDF statement exported (${exportPeriodLabel}).`);
   };
 
   const handleToggleAutoBackup = async (enabled: boolean) => {
@@ -306,11 +356,6 @@ export function ProfileScreen({
                   {profile?.email} ·{' '}
                   {profile?.emailVerified ? 'Verified account' : 'Pending email verification'}
                 </p>
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {supabaseConnected || isSupabaseConfigured
-                    ? 'Connected to Supabase PostgreSQL & Auth'
-                    : 'Local Workspace Mode (set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in Secrets)'}
-                </p>
               </div>
             </div>
 
@@ -326,7 +371,7 @@ export function ProfileScreen({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 border border-rose-600 text-xs font-semibold text-white shadow-sm inline-flex items-center gap-2 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 Log Out
@@ -533,6 +578,51 @@ export function ProfileScreen({
               onChange={handleLocalFileSelected}
               className="hidden"
             />
+          </div>
+        </div>
+
+        {/* Monthly & Full Ledger Reports (CSV / PDF) */}
+        <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+              Monthly &amp; Full Ledger Reports (CSV / PDF)
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Export {exportTransactions.length} transaction{exportTransactions.length === 1 ? '' : 's'} for{' '}
+              <span className="font-medium text-slate-700 dark:text-slate-200">{exportPeriodLabel}</span> as a spreadsheet or formatted statement.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={exportPeriod}
+              onChange={(e) => setExportPeriod(e.target.value)}
+              aria-label="Report export period"
+              className="min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              <option value="all">Full Ledger (All Transactions)</option>
+              {availableMonths.map((monthKey) => (
+                <option key={monthKey} value={monthKey}>
+                  {formatMonthLabel(monthKey)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleExportCsvReport}
+              className="min-h-[40px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportPdfReport}
+              className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4" />
+              Export PDF
+            </button>
           </div>
         </div>
 

@@ -240,19 +240,22 @@ export function usePennyWiseData() {
       const current = await localDb.getSettings(userId);
       const next: UserSettings = { ...current, ...patch, updatedAt: new Date().toISOString() };
       await localDb.saveSettings(next);
+      localStorage.setItem(`pennywise_currency_${userId}`, next.currency);
 
-      const { getSupabaseClient, isSupabaseConfigured } = await import('../lib/supabase');
-      const supabase = getSupabaseClient();
-      if (supabase && isSupabaseConfigured && isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
-        await supabase.from('user_settings').upsert({
-          user_id: userId,
-          theme: next.theme,
-          currency: next.currency,
-          auto_backup_enabled: next.autoBackupEnabled,
-          auto_backup_frequency: next.autoBackupFrequency,
-          budget_alerts_enabled: next.budgetAlertsEnabled,
-          last_auto_backup_at: next.lastAutoBackupAt,
+      if (userId !== DEFAULT_LOCAL_USER_ID) {
+        await queueMutation({
+          entity: 'settings',
+          operation: 'upsert',
+          entityId: userId,
+          clientMutationId: `settings-${userId}`,
+          payload: next as unknown as Record<string, unknown>,
         });
+        if (isOnline) {
+          const res = await flushSyncQueue(userId, true);
+          if (res.failedCount > 0 && res.lastError) {
+            useAppStore.getState().pushToast('error', `Settings sync failed: ${res.lastError}`);
+          }
+        }
       }
       return next;
     },
@@ -265,17 +268,22 @@ export function usePennyWiseData() {
       if (!current) return null;
       const next: UserProfile = { ...current, ...patch, updatedAt: new Date().toISOString() };
       await localDb.saveProfile(next);
+      localStorage.setItem(`pennywise_currency_${userId}`, next.currency);
 
-      const { getSupabaseClient, isSupabaseConfigured } = await import('../lib/supabase');
-      const supabase = getSupabaseClient();
-      if (supabase && isSupabaseConfigured && isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
-        await supabase.from('profiles').upsert({
-          id: userId,
-          email: next.email,
-          full_name: next.fullName,
-          avatar_url: next.avatarUrl,
-          currency: next.currency,
+      if (userId !== DEFAULT_LOCAL_USER_ID) {
+        await queueMutation({
+          entity: 'profile',
+          operation: 'upsert',
+          entityId: userId,
+          clientMutationId: `profile-${userId}`,
+          payload: next as unknown as Record<string, unknown>,
         });
+        if (isOnline) {
+          const res = await flushSyncQueue(userId, true);
+          if (res.failedCount > 0 && res.lastError) {
+            useAppStore.getState().pushToast('error', `Profile sync failed: ${res.lastError}`);
+          }
+        }
       }
       return next;
     },
