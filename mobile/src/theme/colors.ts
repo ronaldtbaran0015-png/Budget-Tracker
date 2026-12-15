@@ -1,0 +1,28 @@
+export const palette = {
+  light: {
+    background: '#F8FAFC',
+    surface: '#FFFFFF',
+    surfaceMuted: '#F1F5F9',
+    navy: '#0B162C',
+    emerald: '#059669',
+    emeraldSoft: '#ECFDF5',
+    text: '#0F172A',
+    textMuted: '#64748B',
+    border: '#E2E8F0',
+    danger: '#DC2626',
+    warning: '#D97706',
+  },
+  dark: {
+    background: '#060D1A',
+    surface: '#0D1A30',
+    surfaceMuted: '#132440',
+    navy: '#0B162C',
+    emerald: '#10B981',
+    emeraldSoft: '#064E3B',
+    text: '#F8FAFC',
+    textMuted: '#94A3B8',
+    border: '#1E293B',
+    danger: '#F87171',
+    warning: '#FBBF24',
+  },
+};

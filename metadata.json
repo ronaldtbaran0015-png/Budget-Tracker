@@ -1,0 +1,6 @@
+{
+  "name": "PennyWise",
+  "description": "Personal expense tracker, budget planner, offline-first ledger, and encrypted backup vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
