@@ -132,8 +132,34 @@ export function usePennyWiseData() {
         clientMutationId: `${tx.clientMutationId}-del-${Date.now()}`,
         payload: { id: tx.id },
       });
-      if (isOnline) {
-        await flushSyncQueue(userId, true);
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
+        const res = await flushSyncQueue(userId, true);
+        if (res.failedCount > 0 && res.lastError) {
+          useAppStore.getState().pushToast('error', `Cloud sync failed: ${res.lastError}`);
+        }
+      }
+    },
+    onSuccess: invalidateAll,
+  });
+
+  const deleteTransactions = useMutation({
+    mutationFn: async (txs: Transaction[]) => {
+      const ts = Date.now();
+      for (const tx of txs) {
+        await localDb.softDeleteTransaction(tx.id);
+        await queueMutation({
+          entity: 'transaction',
+          operation: 'delete',
+          entityId: tx.id,
+          clientMutationId: `${tx.clientMutationId}-del-${ts}`,
+          payload: { id: tx.id },
+        });
+      }
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
+        const res = await flushSyncQueue(userId, true);
+        if (res.failedCount > 0 && res.lastError) {
+          useAppStore.getState().pushToast('error', `Cloud sync failed: ${res.lastError}`);
+        }
       }
     },
     onSuccess: invalidateAll,
@@ -142,15 +168,30 @@ export function usePennyWiseData() {
   const upsertCategory = useMutation({
     mutationFn: async (params: { values: CategoryFormValues; existingId?: string }) => {
       const now = new Date().toISOString();
+      const trimmedName = params.values.name.trim();
+      const existingCats = await localDb.getCategories(userId);
+      const duplicate = existingCats.find(
+        (c) =>
+          c.id !== params.existingId &&
+          c.type === params.values.type &&
+          c.name.trim().toLowerCase() === trimmedName.toLowerCase()
+      );
+      if (duplicate) {
+        throw new Error(`A ${params.values.type} category named "${duplicate.name}" already exists.`);
+      }
+      const existingMatch = params.existingId
+        ? existingCats.find((c) => c.id === params.existingId)
+        : undefined;
+
       const cat: Category = {
         id: params.existingId ?? crypto.randomUUID(),
         userId,
-        name: params.values.name.trim(),
+        name: trimmedName,
         type: params.values.type,
         icon: params.values.icon,
         color: params.values.color,
-        isDefault: false,
-        createdAt: now,
+        isDefault: existingMatch?.isDefault ?? false,
+        createdAt: existingMatch?.createdAt ?? now,
         updatedAt: now,
       };
       await localDb.saveCategory(cat);
@@ -158,11 +199,14 @@ export function usePennyWiseData() {
         entity: 'category',
         operation: 'upsert',
         entityId: cat.id,
-        clientMutationId: crypto.randomUUID(),
+        clientMutationId: `cat-${cat.id}-${Date.now()}`,
         payload: cat as unknown as Record<string, unknown>,
       });
-      if (isOnline) {
-        await flushSyncQueue(userId, true);
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
+        const res = await flushSyncQueue(userId, true);
+        if (res.failedCount > 0 && res.lastError) {
+          useAppStore.getState().pushToast('error', `Category sync failed: ${res.lastError}`);
+        }
       }
       return cat;
     },
@@ -179,7 +223,7 @@ export function usePennyWiseData() {
         clientMutationId: crypto.randomUUID(),
         payload: { id: categoryId },
       });
-      if (isOnline) {
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
         await flushSyncQueue(userId, true);
       }
     },
@@ -210,8 +254,11 @@ export function usePennyWiseData() {
         clientMutationId: crypto.randomUUID(),
         payload: budget as unknown as Record<string, unknown>,
       });
-      if (isOnline) {
-        await flushSyncQueue(userId, true);
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
+        const res = await flushSyncQueue(userId, true);
+        if (res.failedCount > 0 && res.lastError) {
+          useAppStore.getState().pushToast('error', `Budget sync failed: ${res.lastError}`);
+        }
       }
       return budget;
     },
@@ -228,7 +275,7 @@ export function usePennyWiseData() {
         clientMutationId: crypto.randomUUID(),
         payload: { id: budgetId },
       });
-      if (isOnline) {
+      if (isOnline && userId !== DEFAULT_LOCAL_USER_ID) {
         await flushSyncQueue(userId, true);
       }
     },
@@ -324,6 +371,7 @@ export function usePennyWiseData() {
     invalidateAll,
     upsertTransaction,
     deleteTransaction,
+    deleteTransactions,
     upsertCategory,
     removeCategory,
     upsertBudget,

@@ -25,7 +25,7 @@ export default function ForgotPasswordScreen() {
     <View style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.title}>Reset Password</Text>
-        <Text style={styles.desc}>Enter your email to receive a Supabase password recovery link.</Text>
+        <Text style={styles.desc}>Enter your email to receive a recovery link. Please check your inbox</Text>
         <TextInput
           value={email}
           onChangeText={setEmail}

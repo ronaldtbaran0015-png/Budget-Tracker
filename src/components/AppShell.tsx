@@ -12,6 +12,8 @@ import {
 import type { ReactNode } from 'react';
 import { useAppStore } from '../stores/useAppStore';
 import type { AppTab } from '../types/finance';
+import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -43,9 +45,7 @@ export function AppShell({
       {/* Desktop Deep Navy Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#0B162C] text-slate-200 border-r border-slate-800/80 z-30">
         <div className="h-16 px-6 flex items-center gap-3 border-b border-white/10">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500 text-[#061224] font-bold flex items-center justify-center text-sm">
-            PW
-          </div>
+          <BrandLogo size={34} />
           <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
             PennyWise
           </span>
@@ -86,6 +86,7 @@ export function AppShell({
               </span>
             </button>
           )}
+          <PWAInstallButton variant="sidebar" />
           <button
             type="button"
             onClick={openAddTransaction}
@@ -102,9 +103,7 @@ export function AppShell({
         {/* Top Header */}
         <header className="sticky top-0 z-20 h-14 sm:h-16 px-4 sm:px-8 bg-white/90 dark:bg-[#0B162C]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 md:hidden">
-            <div className="w-7 h-7 rounded-lg bg-[#0B162C] dark:bg-emerald-500 text-emerald-400 dark:text-[#061224] font-bold text-xs flex items-center justify-center">
-              PW
-            </div>
+            <BrandLogo size={28} />
             <span className="text-base font-bold text-slate-900 dark:text-white whitespace-nowrap">
               PennyWise
             </span>
@@ -121,6 +120,7 @@ export function AppShell({
                 Offline
               </span>
             )}
+            <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={onToggleTheme}

@@ -73,7 +73,7 @@ export function HomeScreen({
                     {alert.severity === 'exceeded' ? 'Budget Exceeded' : 'Budget Warning'}:
                   </span>{' '}
                   <span>{alert.budgetName}</span>{' '}
-                  <span className="font-mono tabular-nums text-xs opacity-85">
+                  <span className="tabular-nums text-xs opacity-85">
                     ({formatCurrency(alert.spent, currency)} of {formatCurrency(alert.limit, currency)} ·{' '}
                     {alert.percentage.toFixed(0)}%)
                   </span>
@@ -109,7 +109,7 @@ export function HomeScreen({
               <p className="text-xs font-medium text-emerald-300/90 tracking-wide">
                 Available Net Balance
               </p>
-              <p className="mt-2 text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tight">
+              <p className="mt-2 text-3xl sm:text-4xl font-bold tabular-nums tracking-tight">
                 {formatCurrency(summary.totalBalance, currency)}
               </p>
             </div>
@@ -121,7 +121,7 @@ export function HomeScreen({
           <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs text-slate-300">Monthly Savings Rate</p>
-              <p className="mt-0.5 text-lg font-semibold font-mono tabular-nums text-emerald-300">
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-300">
                 {summary.savingsRatePct.toFixed(1)}%
               </p>
             </div>
@@ -147,7 +147,7 @@ export function HomeScreen({
               </span>
             </div>
             <div className="mt-4">
-              <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {formatCurrency(summary.monthlyIncome, currency)}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -166,7 +166,7 @@ export function HomeScreen({
               </span>
             </div>
             <div className="mt-4">
-              <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+              <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {formatCurrency(summary.monthlyExpenses, currency)}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -180,13 +180,13 @@ export function HomeScreen({
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Net Savings
               </span>
-              <span className="text-xs font-mono tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
                 {summary.monthlyNetSavings >= 0 ? 'Surplus' : 'Deficit'}
               </span>
             </div>
             <div className="mt-4">
               <p
-                className={`text-2xl font-bold font-mono tabular-nums ${
+                className={`text-2xl font-bold tabular-nums ${
                   summary.monthlyNetSavings >= 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-rose-600 dark:text-rose-400'
@@ -310,7 +310,7 @@ export function HomeScreen({
                     </div>
                   </div>
                   <span
-                    className={`text-sm font-semibold font-mono tabular-nums shrink-0 ${
+                    className={`text-sm font-semibold tabular-nums shrink-0 ${
                       tx.type === 'income'
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : 'text-slate-900 dark:text-slate-100'

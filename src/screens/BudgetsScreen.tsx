@@ -117,7 +117,7 @@ export function BudgetsScreen({
           </div>
           <div className="space-y-1">
             {alerts.map((a) => (
-              <p key={a.id} className="text-xs text-amber-800 dark:text-amber-300 font-mono tabular-nums">
+              <p key={a.id} className="text-xs text-amber-800 dark:text-amber-300 tabular-nums">
                 {a.budgetName}: {formatCurrency(a.spent, currency)} / {formatCurrency(a.limit, currency)} ({a.percentage.toFixed(0)}%) —{' '}
                 {a.severity === 'exceeded' ? 'Over limit' : 'Threshold reached'}
               </p>
@@ -209,10 +209,10 @@ export function BudgetsScreen({
 
                 <div className="space-y-2">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                    <span className="text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {formatCurrency(spent, currency)}
                     </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                       of {formatCurrency(budget.limitAmount, currency)}
                     </span>
                   </div>
@@ -242,7 +242,7 @@ export function BudgetsScreen({
                     >
                       {statusLabel} ({percentage.toFixed(0)}%)
                     </span>
-                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="tabular-nums text-slate-500 dark:text-slate-400">
                       {remaining >= 0
                         ? `${formatCurrency(remaining / daysLeft, currency)}/day left`
                         : `${formatCurrency(Math.abs(remaining), currency)} over`}
@@ -279,11 +279,11 @@ export function BudgetsScreen({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-px bg-slate-100 dark:bg-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y divide-slate-100 dark:divide-slate-800 sm:divide-y-0">
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="bg-white dark:bg-[#0D1A30] px-5 py-3.5 flex items-center justify-between gap-3"
+              className="bg-white dark:bg-[#0D1A30] px-5 py-3.5 flex items-center justify-between gap-3 sm:border-b sm:border-r border-slate-100 dark:border-slate-800/80"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span

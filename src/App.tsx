@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import { AuthModal, type AuthModalMode } from './components/AuthModal';
+import { BrandLogo } from './components/BrandLogo';
 import { TransactionModal } from './components/TransactionModal';
 import { usePennyWiseData } from './hooks/usePennyWiseData';
 import {
@@ -67,6 +68,7 @@ function PennyWiseWorkspace() {
     invalidateAll,
     upsertTransaction,
     deleteTransaction,
+    deleteTransactions,
     upsertCategory,
     removeCategory,
     upsertBudget,
@@ -186,7 +188,10 @@ function PennyWiseWorkspace() {
         }) => {
           const meta = sessionUser.user_metadata ?? {};
           const appProvider = sessionUser.app_metadata?.provider;
-          const provider = appProvider === 'google' || appProvider === 'apple' ? appProvider : 'email';
+          const provider =
+            appProvider === 'google' || appProvider === 'apple' || appProvider === 'facebook'
+              ? appProvider
+              : 'email';
           await ensureUserInitialized(sessionUser.id, {
             email: sessionUser.email ?? '',
             fullName:
@@ -194,7 +199,7 @@ function PennyWiseWorkspace() {
               (meta.name as string) ||
               sessionUser.email?.split('@')[0] ||
               'PennyWise Member',
-            avatarUrl: (meta.avatar_url as string) || null,
+            avatarUrl: (meta.avatar_url as string) || (meta.picture as string) || null,
             provider,
             emailVerified: Boolean(sessionUser.email_confirmed_at || provider !== 'email'),
           });
@@ -262,8 +267,8 @@ function PennyWiseWorkspace() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#060D1A]">
         <div className="text-center space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-[#061224] font-bold text-base mx-auto animate-pulse">
-            PW
+          <div className="inline-flex animate-pulse">
+            <BrandLogo size={44} />
           </div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Securing PennyWise session...
@@ -359,9 +364,12 @@ function PennyWiseWorkspace() {
               categories={categories}
               currency={currency}
               userName={profile?.fullName ?? 'PennyWise User'}
-              isDeleting={deleteTransaction.isPending}
+              isDeleting={deleteTransaction.isPending || deleteTransactions.isPending}
               onDelete={async (tx) => {
                 await deleteTransaction.mutateAsync(tx);
+              }}
+              onDeleteMany={async (txs) => {
+                await deleteTransactions.mutateAsync(txs);
               }}
             />
           )}

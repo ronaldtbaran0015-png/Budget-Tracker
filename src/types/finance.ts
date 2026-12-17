@@ -14,7 +14,7 @@ export interface UserProfile {
   avatarUrl: string | null;
   currency: CurrencyCode;
   emailVerified: boolean;
-  provider: 'email' | 'google' | 'apple' | 'local';
+  provider: 'email' | 'google' | 'apple' | 'facebook' | 'local';
   createdAt: string;
   updatedAt: string;
 }

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { transactionFormSchema, type TransactionFormValues } from '../schemas/finance';
 import type { Category, CurrencyCode, Transaction } from '../types/finance';
@@ -35,7 +35,7 @@ export function TransactionModal({
     resolver: zodResolver(transactionFormSchema) as any,
     defaultValues: {
       type: 'expense',
-      amount: 0,
+      amount: '' as unknown as number,
       title: '',
       categoryId: '',
       occurredAt: toInputDateTime(),
@@ -47,9 +47,28 @@ export function TransactionModal({
   const selectedCategoryId = watch('categoryId');
 
   const filteredCategories = categories.filter((c) => c.type === selectedType);
+  const wasOpenRef = useRef(false);
+
+  const buildEmptyValues = (): TransactionFormValues => ({
+    type: 'expense',
+    amount: '' as unknown as number,
+    title: '',
+    categoryId: categories.find((c) => c.type === 'expense')?.id ?? '',
+    occurredAt: toInputDateTime(),
+    notes: '',
+  });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        reset(buildEmptyValues());
+      }
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
+
     if (editing) {
       reset({
         type: editing.type,
@@ -60,15 +79,7 @@ export function TransactionModal({
         notes: editing.notes ?? '',
       });
     } else {
-      const defaultCat = categories.find((c) => c.type === 'expense')?.id ?? '';
-      reset({
-        type: 'expense',
-        amount: undefined as unknown as number,
-        title: '',
-        categoryId: defaultCat,
-        occurredAt: toInputDateTime(),
-        notes: '',
-      });
+      reset(buildEmptyValues());
     }
   }, [open, editing, categories, reset]);
 
@@ -84,6 +95,7 @@ export function TransactionModal({
 
   const submitHandler = handleSubmit(async (values) => {
     await onSave(values, editing);
+    reset(buildEmptyValues());
     onClose();
   });
 

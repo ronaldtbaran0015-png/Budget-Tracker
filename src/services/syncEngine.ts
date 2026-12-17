@@ -152,6 +152,11 @@ async function reconcileCategoriesWithSupabase(
       .filter((q) => q.entity === 'category' && q.operation === 'delete')
       .map((q) => q.entityId)
   );
+  const pendingUpsertCategoryIds = new Set(
+    queue
+      .filter((q) => q.entity === 'category' && q.operation === 'upsert')
+      .map((q) => q.entityId)
+  );
 
   const localCats = await localDb.getCategories(userId);
   for (const lc of localCats) {
@@ -163,6 +168,18 @@ async function reconcileCategoriesWithSupabase(
     if (existingRemoteId) {
       if (existingRemoteId !== lc.id) {
         await localDb.remapCategoryId(userId, lc.id, existingRemoteId);
+      } else if (pendingUpsertCategoryIds.has(lc.id)) {
+        // Push updated icon/color/name when this category was edited locally
+        await supabase
+          .from('categories')
+          .update({
+            name: lc.name.trim().slice(0, 48),
+            type: lc.type,
+            icon: lc.icon || 'tag',
+            color: /^#[0-9A-Fa-f]{6}$/.test(lc.color) ? lc.color : '#10B981',
+          })
+          .eq('id', existingRemoteId)
+          .eq('user_id', userId);
       }
       validIds.add(existingRemoteId);
       continue;
@@ -173,20 +190,20 @@ async function reconcileCategoriesWithSupabase(
       await localDb.remapCategoryId(userId, lc.id, safeId);
     }
 
+    const payload = {
+      id: safeId,
+      user_id: userId,
+      name: lc.name.trim().slice(0, 48),
+      type: lc.type,
+      icon: lc.icon || 'tag',
+      color: /^#[0-9A-Fa-f]{6}$/.test(lc.color) ? lc.color : '#10B981',
+      is_default: Boolean(lc.isDefault),
+    };
+
+    const onConflict = validIds.has(safeId) ? 'id' : 'user_id,name,type';
     const { data: upsertedCat, error: upsertErr } = await supabase
       .from('categories')
-      .upsert(
-        {
-          id: safeId,
-          user_id: userId,
-          name: lc.name.trim(),
-          type: lc.type,
-          icon: lc.icon || 'tag',
-          color: /^#[0-9A-Fa-f]{6}$/.test(lc.color) ? lc.color : '#10B981',
-          is_default: Boolean(lc.isDefault),
-        },
-        { onConflict: 'user_id,name,type' }
-      )
+      .upsert(payload, { onConflict })
       .select('id')
       .single();
 
@@ -257,20 +274,19 @@ async function syncSingleItemToSupabase(
       validCategoryIds.delete(item.entityId);
     } else {
       const safeId = isValidUuid(cat.id) ? cat.id : crypto.randomUUID();
+      const catPayload = {
+        id: safeId,
+        user_id: userId,
+        name: (cat.name || 'Category').trim().slice(0, 48),
+        type: cat.type,
+        icon: cat.icon || 'tag',
+        color: /^#[0-9A-Fa-f]{6}$/.test(cat.color) ? cat.color : '#10B981',
+        is_default: Boolean(cat.isDefault),
+      };
+      const onConflict = validCategoryIds.has(safeId) ? 'id' : 'user_id,name,type';
       const { data: upsertedCat, error } = await supabase
         .from('categories')
-        .upsert(
-          {
-            id: safeId,
-            user_id: userId,
-            name: (cat.name || 'Category').trim().slice(0, 48),
-            type: cat.type,
-            icon: cat.icon || 'tag',
-            color: /^#[0-9A-Fa-f]{6}$/.test(cat.color) ? cat.color : '#10B981',
-            is_default: Boolean(cat.isDefault),
-          },
-          { onConflict: 'user_id,name,type' }
-        )
+        .upsert(catPayload, { onConflict })
         .select('id')
         .single();
       if (error) throw error;

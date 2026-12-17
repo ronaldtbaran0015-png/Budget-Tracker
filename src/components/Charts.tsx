@@ -43,7 +43,7 @@ export function CashFlowChart({
           </span>
         </div>
         {hoveredIndex !== null && data[hoveredIndex] && (
-          <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200">
+          <div className="text-xs tabular-nums text-slate-700 dark:text-slate-200">
             {data[hoveredIndex].label}: +{formatCurrency(data[hoveredIndex].income, currency, true)} / -
             {formatCurrency(data[hoveredIndex].expenses, currency, true)}
           </div>
@@ -195,7 +195,7 @@ export function CategoryDonutChart({
           <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[96px]">
             {activeItem ? activeItem.name : 'Total'}
           </span>
-          <span className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {activeItem ? formatCurrency(activeItem.total, currency, true) : formatCurrency(total, currency, true)}
           </span>
         </div>
@@ -222,7 +222,7 @@ export function CategoryDonutChart({
                 {item.name}
               </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums text-xs">
+            <div className="flex items-center gap-3 shrink-0 tabular-nums text-xs">
               <span className="text-slate-500 dark:text-slate-400">
                 {item.sharePct.toFixed(1)}%
               </span>

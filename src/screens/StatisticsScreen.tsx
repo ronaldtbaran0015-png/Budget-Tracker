@@ -138,25 +138,25 @@ export function StatisticsScreen({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-white dark:bg-[#0D1A30] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Period Income</p>
-          <p className="mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+          <p className="mt-1.5 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {formatCurrency(totals.income, currency)}
           </p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#0D1A30] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Period Expenses</p>
-          <p className="mt-1.5 text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <p className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {formatCurrency(totals.expense, currency)}
           </p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#0D1A30] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Avg. Expense</p>
-          <p className="mt-1.5 text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <p className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {formatCurrency(totals.avgExpense, currency)}
           </p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#0D1A30] border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
           <p className="text-xs text-slate-500 dark:text-slate-400">Period Savings Rate</p>
-          <p className="mt-1.5 text-xl font-bold font-mono tabular-nums text-[#0B162C] dark:text-emerald-300">
+          <p className="mt-1.5 text-xl font-bold tabular-nums text-[#0B162C] dark:text-emerald-300">
             {totals.rate.toFixed(1)}%
           </p>
         </div>
@@ -239,13 +239,13 @@ export function StatisticsScreen({
                         {row.name}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
                       {row.count}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    <td className="py-3 px-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
                       {row.sharePct.toFixed(1)}%
                     </td>
-                    <td className="py-3 px-6 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                    <td className="py-3 px-6 text-right tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                       {formatCurrency(row.total, currency)}
                     </td>
                   </tr>
